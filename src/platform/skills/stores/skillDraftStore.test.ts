@@ -182,6 +182,7 @@ describe('skillDraftStore', () => {
       { kind: 'edit', name: 'landscape' },
       LANDSCAPE
     )
+    expect(drafts.newSkillDraft).toEqual(PORTRAIT)
 
     const logoutFence = prepareWorkflowLogoutTransition()
     try {
