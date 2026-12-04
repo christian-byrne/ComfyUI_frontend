@@ -158,6 +158,43 @@ describe('skillDraftStore', () => {
     ).toBeNull()
   })
 
+  it('does not hydrate stored skill drafts while the identity fence is held', () => {
+    const skills = useSkillPacksStore()
+    localStorage.setItem(
+      StorageKeys.agentSkillDrafts(skills.scope),
+      JSON.stringify({ newSkill: PORTRAIT, edits: {} })
+    )
+
+    const logoutFence = prepareWorkflowLogoutTransition()
+    try {
+      expect(useSkillDraftStore().newSkillDraft).toBeNull()
+    } finally {
+      logoutFence.release()
+    }
+  })
+
+  it('hides in-memory skill drafts while the identity fence is held', () => {
+    const skills = useSkillPacksStore()
+    const drafts = useSkillDraftStore()
+    drafts.setDraft(skills.scope, { kind: 'new' }, PORTRAIT)
+    drafts.setDraft(
+      skills.scope,
+      { kind: 'edit', name: 'landscape' },
+      LANDSCAPE
+    )
+
+    const logoutFence = prepareWorkflowLogoutTransition()
+    try {
+      expect(drafts.newSkillDraft).toBeNull()
+      expect(drafts.editDraftFor('landscape')).toBeUndefined()
+    } finally {
+      logoutFence.release()
+    }
+
+    expect(drafts.newSkillDraft).toEqual(PORTRAIT)
+    expect(drafts.editDraftFor('landscape')).toEqual(LANDSCAPE)
+  })
+
   it('writes no draft while a sign-out is clearing storage', () => {
     const skills = useSkillPacksStore()
     const drafts = useSkillDraftStore()
@@ -172,6 +209,25 @@ describe('skillDraftStore', () => {
       localStorage.getItem(StorageKeys.agentSkillDrafts(skills.scope))
     ).toBeNull()
     expect(drafts.newSkillDraft).toBeNull()
+  })
+
+  it('does not clear a stored draft while a sign-out is clearing storage', () => {
+    const skills = useSkillPacksStore()
+    const drafts = useSkillDraftStore()
+    drafts.setDraft(skills.scope, { kind: 'new' }, PORTRAIT)
+
+    const logoutFence = prepareWorkflowLogoutTransition()
+    try {
+      drafts.setDraft(skills.scope, { kind: 'new' }, null)
+      drafts.clearDraftIfUnchanged(skills.scope, { kind: 'new' }, PORTRAIT)
+    } finally {
+      logoutFence.release()
+    }
+
+    expect(drafts.newSkillDraft).toEqual(PORTRAIT)
+    expect(
+      localStorage.getItem(StorageKeys.agentSkillDrafts(skills.scope))
+    ).toContain(PORTRAIT.body)
   })
 
   it('keeps the drafts of different scopes apart', () => {

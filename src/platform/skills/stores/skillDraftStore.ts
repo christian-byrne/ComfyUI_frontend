@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { ref, toRef, watch } from 'vue'
 import { z } from 'zod'
 
 import { safeLocalStorage } from '@/base/storage/safeStorage'
@@ -41,6 +41,7 @@ function emptyDrafts(): SkillDrafts {
 }
 
 function readDrafts(scope: string): SkillDrafts {
+  if (isIdentityTransition()) return emptyDrafts()
   const stored = safeLocalStorage.getItem(StorageKeys.agentSkillDrafts(scope))
   if (!stored) return emptyDrafts()
   try {
@@ -72,9 +73,14 @@ export const useSkillDraftStore = defineStore('skillDrafts', () => {
     { flush: 'sync' }
   )
 
-  const newSkillDraft = computed(() => drafts.value.newSkill)
+  // Getter refs are evaluated on every access, so the non-reactive storage fence
+  // cannot leave a previously cached draft visible during an identity transition.
+  const newSkillDraft = toRef(() =>
+    isIdentityTransition() ? null : drafts.value.newSkill
+  )
 
   function editDraftFor(name: string): SkillDraftFields | undefined {
+    if (isIdentityTransition()) return undefined
     return drafts.value.edits[editKey(name)]
   }
 
@@ -83,7 +89,7 @@ export const useSkillDraftStore = defineStore('skillDrafts', () => {
     target: SkillDraftTarget,
     fields: SkillDraftFields | null
   ): void {
-    if (fields && isIdentityTransition()) return
+    if (isIdentityTransition()) return
     const next = readDrafts(scope)
     if (target.kind === 'new') next.newSkill = fields
     else if (fields) next.edits[editKey(target.name)] = fields
@@ -97,6 +103,7 @@ export const useSkillDraftStore = defineStore('skillDrafts', () => {
     target: SkillDraftTarget,
     submitted: SkillDraftFields
   ): void {
+    if (isIdentityTransition()) return
     const next = readDrafts(scope)
     const stored =
       target.kind === 'new' ? next.newSkill : next.edits[editKey(target.name)]
