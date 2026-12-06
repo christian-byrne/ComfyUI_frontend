@@ -686,7 +686,8 @@ describe('PostHogTelemetryProvider', () => {
         client_message_id: 'client-message-1',
         input_method: 'suggestion',
         starter_prompt_id: 'slot_2',
-        starter_prompt_click_id: 'click-1'
+        starter_prompt_click_id: 'click-1',
+        canvas_stale_cause: null
       })
 
       expect(hoisted.mockCapture).toHaveBeenCalledWith(
@@ -700,7 +701,8 @@ describe('PostHogTelemetryProvider', () => {
           client_message_id: 'client-message-1',
           input_method: 'suggestion',
           starter_prompt_id: 'slot_2',
-          starter_prompt_click_id: 'click-1'
+          starter_prompt_click_id: 'click-1',
+          canvas_stale_cause: null
         }
       )
     })
@@ -979,6 +981,25 @@ describe('PostHogTelemetryProvider', () => {
           workspace_id: 'ws-1',
           deployment_id: null
         }
+      )
+    })
+
+    it('captures reply media load failures', async () => {
+      const provider = createProvider()
+      await vi.dynamicImportSettled()
+
+      const metadata = {
+        media_kind: 'video',
+        url_type: 'api_view',
+        resource_kind: 'temp',
+        environment: 'cloud',
+        status: 404
+      } as const
+      provider.trackAgentReplyMediaLoadFailed(metadata)
+
+      expect(hoisted.mockCapture).toHaveBeenCalledExactlyOnceWith(
+        TelemetryEvents.AGENT_REPLY_MEDIA_LOAD_FAILED,
+        metadata
       )
     })
 

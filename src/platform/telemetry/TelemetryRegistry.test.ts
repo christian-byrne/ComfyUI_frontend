@@ -402,7 +402,8 @@ describe('TelemetryRegistry', () => {
       client_message_id: 'cm-1',
       input_method: 'typed',
       starter_prompt_id: null,
-      starter_prompt_click_id: null
+      starter_prompt_click_id: null,
+      canvas_stale_cause: null
     } satisfies AgentMessageSentMetadata
     const starterPromptClickedMetadata = {
       prompt_id: 'slot_1',
@@ -528,6 +529,24 @@ describe('TelemetryRegistry', () => {
         expected: { stage: 'root_unresolved' },
         invoke: (registry) =>
           registry.trackAgentPanelRenderStalled({ stage: 'root_unresolved' })
+      },
+      {
+        method: 'trackAgentReplyMediaLoadFailed',
+        expected: {
+          media_kind: 'image',
+          url_type: 'api_view',
+          resource_kind: 'output',
+          environment: 'cloud',
+          status: 404
+        },
+        invoke: (registry) =>
+          registry.trackAgentReplyMediaLoadFailed({
+            media_kind: 'image',
+            url_type: 'api_view',
+            resource_kind: 'output',
+            environment: 'cloud',
+            status: 404
+          })
       },
       {
         method: 'trackAgentEntryButtonClicked',
