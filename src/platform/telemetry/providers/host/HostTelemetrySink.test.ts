@@ -150,6 +150,33 @@ describe('HostTelemetrySink', () => {
     )
   })
 
+  it('forwards lightbox video load failures to the host bridge', () => {
+    new HostTelemetrySink().trackImageLoadFailed({
+      source: 'lightbox_video',
+      vhs_preview: true,
+      probe_outcome: 'probed',
+      status: 404
+    })
+
+    expect(state.capture).toHaveBeenCalledExactlyOnceWith(
+      TelemetryEvents.IMAGE_LOAD_FAILED,
+      {
+        source: 'lightbox_video',
+        vhs_preview: true,
+        probe_outcome: 'probed',
+        status: 404
+      }
+    )
+  })
+
+  it('keeps node preview load failures off the host bridge', () => {
+    new HostTelemetrySink().trackImageLoadFailed({
+      source: 'node_video_preview'
+    })
+
+    expect(state.capture).not.toHaveBeenCalled()
+  })
+
   it('forwards add-credit clicks with their source', () => {
     new HostTelemetrySink().trackAddApiCreditButtonClicked({
       source: 'avatar_menu'
@@ -580,6 +607,34 @@ describe('HostTelemetrySink', () => {
         ask_id: 'ask-1',
         turn_id: 'turn-1',
         workflow_id: 'workflow-1'
+      }
+    },
+    {
+      name: TelemetryEvents.AGENT_RUN_COST_ESTIMATE_SHOWN,
+      track: (sink: HostTelemetrySink) =>
+        sink.trackAgentRunCostEstimateShown({
+          ask_id: 'a1',
+          workflow_id: 'w1',
+          min_credits: 19,
+          max_credits: 19,
+          priced_count: 2,
+          per_unit_count: 0,
+          unpriced_count: 1,
+          coverage: 'partial',
+          is_lower_bound: true,
+          approximate: false
+        }),
+      properties: {
+        ask_id: 'a1',
+        workflow_id: 'w1',
+        min_credits: 19,
+        max_credits: 19,
+        priced_count: 2,
+        per_unit_count: 0,
+        unpriced_count: 1,
+        coverage: 'partial',
+        is_lower_bound: true,
+        approximate: false
       }
     },
     {
